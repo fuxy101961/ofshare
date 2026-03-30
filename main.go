@@ -67,9 +67,13 @@ func main() {
 	r.GET("/admin/login", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "admin/login.html", nil)
 	})
-	r.GET("/admin/dashboard", middleware.PageAuth(), func(c *gin.Context) {
-		c.HTML(http.StatusOK, "admin/dashboard.html", nil)
-	})
+
+	admin := r.Group("/admin", middleware.PageAuth())
+	{
+		admin.GET("/dashboard", func(c *gin.Context) {
+			c.HTML(http.StatusOK, "admin/dashboard.html", nil)
+		})
+	}
 
 	r.POST("/api/login", handler.Login)
 

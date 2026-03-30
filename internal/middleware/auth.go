@@ -58,3 +58,30 @@ func PageAuth() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+func AdminGuard() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		path := c.Request.URL.Path
+		if !strings.HasPrefix(path, "/admin") {
+			c.Next()
+			return
+		}
+		if path == "/admin/login" {
+			c.Next()
+			return
+		}
+		tokenStr := extractToken(c)
+		if tokenStr == "" {
+			c.Redirect(http.StatusFound, "/admin/login")
+			c.Abort()
+			return
+		}
+		if _, err := utils.ParseJWT(tokenStr); err != nil {
+			c.SetCookie("token", "", -1, "/", "", false, true)
+			c.Redirect(http.StatusFound, "/admin/login")
+			c.Abort()
+			return
+		}
+		c.Next()
+	}
+}

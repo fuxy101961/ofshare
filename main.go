@@ -58,6 +58,8 @@ func main() {
 	})
 	r.SetHTMLTemplate(tmpl)
 
+	r.Use(middleware.AdminGuard())
+
 	r.StaticFS("/static", http.FS(staticFS))
 
 	r.GET("/", func(c *gin.Context) {
@@ -67,13 +69,12 @@ func main() {
 	r.GET("/admin/login", func(c *gin.Context) {
 		c.HTML(http.StatusOK, "admin/login.html", nil)
 	})
-
-	admin := r.Group("/admin", middleware.PageAuth())
-	{
-		admin.GET("/dashboard", func(c *gin.Context) {
-			c.HTML(http.StatusOK, "admin/dashboard.html", nil)
-		})
-	}
+	r.GET("/admin", func(c *gin.Context) {
+		c.Redirect(http.StatusFound, "/admin/dashboard")
+	})
+	r.GET("/admin/dashboard", func(c *gin.Context) {
+		c.HTML(http.StatusOK, "admin/dashboard.html", nil)
+	})
 
 	r.POST("/api/login", handler.Login)
 
@@ -87,6 +88,14 @@ func main() {
 
 	r.GET("/ofs/:code", handler.SharePage)
 	r.POST("/ofs/:code/verify", handler.VerifyPassword)
+
+	r.NoRoute(func(c *gin.Context) {
+		if strings.HasPrefix(c.Request.URL.Path, "/admin") {
+			c.Redirect(http.StatusFound, "/admin/dashboard")
+			return
+		}
+		c.String(http.StatusNotFound, "404 Not Found")
+	})
 
 	addr := fmt.Sprintf("%s:%d", config.C.Server.Host, config.C.Server.Port)
 	log.Printf("ofshare 启动于 %s", addr)

@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>管理后台 - ofshare</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #333;
+        }
+        .navbar {
+            background: #fff;
+            padding: 0 32px;
+            height: 56px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+        .navbar h1 {
+            font-size: 18px;
+            color: #2B7CD3;
+        }
+        .navbar .logout {
+            color: #999;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .navbar .logout:hover { color: #e74c3c; }
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .upload-section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 32px;
+            margin-bottom: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+        .upload-section h2 {
+            font-size: 16px;
+            color: #333;
+            margin-bottom: 16px;
+        }
+        .upload-area {
+            border: 2px dashed #d0d7de;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #2B7CD3;
+            background: #f0f7ff;
+        }
+        .upload-area p { color: #999; font-size: 14px; }
+        .upload-area .icon { font-size: 36px; color: #bbb; margin-bottom: 8px; }
+        .pwd-input-row {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .pwd-input-row label { font-size: 13px; color: #666; white-space: nowrap; }
+        .pwd-input-row input {
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 13px;
+            width: 200px;
+            outline: none;
+        }
+        .pwd-input-row input:focus { border-color: #2B7CD3; }
+        .pwd-input-row .hint { font-size: 12px; color: #999; }
+        .upload-result {
+            margin-top: 16px;
+            padding: 16px;
+            background: #f0f7ff;
+            border-radius: 8px;
+            display: none;
+            font-size: 13px;
+            line-height: 1.8;
+        }
+        .upload-result.show { display: block; }
+        .upload-result .label { color: #666; }
+        .upload-result .value {
+            color: #2B7CD3;
+            word-break: break-all;
+            user-select: all;
+        }
+        .upload-progress {
+            margin-top: 12px;
+            display: none;
+        }
+        .upload-progress.show { display: block; }
+        .progress-bar {
+            height: 6px;
+            background: #e8e8e8;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3B8DD4, #2B6FBF);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .files-section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 32px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+        }
+        .files-section h2 {
+            font-size: 16px;
+            margin-bottom: 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th {
+            text-align: left;
+            padding: 10px 8px;
+            border-bottom: 2px solid #eee;
+            color: #999;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        td {
+            padding: 12px 8px;
+            border-bottom: 1px solid #f0f0f0;
+            vertical-align: middle;
+        }
+        td.name { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        td .copy-link {
+            color: #2B7CD3;
+            cursor: pointer;
+            text-decoration: underline;
+            font-size: 12px;
+        }
+        td .copy-link:hover { opacity: 0.7; }
+        .pwd-cell {
+            font-family: monospace;
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .del-btn {
+            color: #e74c3c;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 13px;
+        }
+        .del-btn:hover { text-decoration: underline; }
+        .reup-btn {
+            color: #2B7CD3;
+            cursor: pointer;
+            border: none;
+            background: none;
+            font-size: 13px;
+            margin-right: 8px;
+        }
+        .reup-btn:hover { text-decoration: underline; }
+        .pagination {
+            margin-top: 16px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+        .pagination button {
+            padding: 6px 14px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: #fff;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .pagination button:hover { border-color: #2B7CD3; color: #2B7CD3; }
+        .pagination button:disabled { opacity: 0.4; cursor: default; }
+        .pagination .info { line-height: 32px; font-size: 13px; color: #999; }
+        .empty { text-align: center; padding: 40px; color: #ccc; }
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            color: #fff;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; }
+        @media (max-width: 768px) {
+            .container { padding: 12px; }
+            .upload-section, .files-section { padding: 16px; }
+            table { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <h1>ofshare 管理后台</h1>
+        <span class="logout" onclick="logout()">退出登录</span>
+    </div>
+
+    <div class="container">
+        <div class="upload-section">
+            <h2>上传文件</h2>
+            <div class="upload-area" id="uploadArea" onclick="document.getElementById('fileInput').click()">
+                <div class="icon">&#128206;</div>
+                <p>点击或拖拽文件到此处上传</p>
+            </div>
+            <input type="file" id="fileInput" style="display:none" onchange="handleFile(this.files[0])">
+            <div class="pwd-input-row">
+                <label>访问密码：</label>
+                <input type="text" id="customPwd" placeholder="留空则自动生成">
+                <span class="hint">可自定义访问密码</span>
+            </div>
+            <div class="upload-progress" id="uploadProgress">
+                <div class="progress-bar"><div class="fill" id="progressFill"></div></div>
+            </div>
+            <div class="upload-result" id="uploadResult"></div>
+        </div>
+
+        <div class="files-section">
+            <h2>分享文件列表</h2>
+            <div id="fileTable"></div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        var token = localStorage.getItem('token');
+        if (!token) window.location.href = '/admin/login';
+
+        var currentPage = 1;
+        var pageSize = 15;
+
+        // Drag & drop
+        var area = document.getElementById('uploadArea');
+        area.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            area.classList.add('dragover');
+        });
+        area.addEventListener('dragleave', function() {
+            area.classList.remove('dragover');
+        });
+        area.addEventListener('drop', function(e) {
+            e.preventDefault();
+            area.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) handleFile(e.dataTransfer.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file) return;
+            var customPwd = document.getElementById('customPwd').value.trim();
+            var formData = new FormData();
+            formData.append('file', file);
+            if (customPwd) formData.append('password', customPwd);
+
+            var progress = document.getElementById('uploadProgress');
+            var fill = document.getElementById('progressFill');
+            progress.classList.add('show');
+            fill.style.width = '0%';
+
+            var xhr = new XMLHttpRequest();
+            xhr.open('POST', '/api/upload');
+            xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+
+            xhr.upload.onprogress = function(e) {
+                if (e.lengthComputable) {
+                    fill.style.width = Math.round(e.loaded / e.total * 100) + '%';
+                }
+            };
+
+            xhr.onload = function() {
+                progress.classList.remove('show');
+                if (xhr.status === 200) {
+                    var data = JSON.parse(xhr.responseText);
+                    var result = document.getElementById('uploadResult');
+                    result.innerHTML =
+                        '<div><span class="label">文件名：</span><span class="value">' + escapeHtml(data.original_name) + '</span></div>' +
+                        '<div><span class="label">访问密码：</span><span class="pwd-cell">' + escapeHtml(data.password) + '</span></div>' +
+                        '<div><span class="label">访问链接：</span><span class="value copy-link" onclick="copyText(\'' + data.access_url + '\')">' + data.access_url + ' (点击复制)</span></div>' +
+                        '<div><span class="label">直接下载：</span><span class="value copy-link" onclick="copyText(\'' + data.download_url + '\')">' + data.download_url + ' (点击复制)</span></div>';
+                    result.classList.add('show');
+                    document.getElementById('customPwd').value = '';
+                    document.getElementById('fileInput').value = '';
+                    loadFiles();
+                } else if (xhr.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/admin/login';
+                } else {
+                    var err = JSON.parse(xhr.responseText);
+                    showToast(err.error || '上传失败');
+                }
+            };
+
+            xhr.onerror = function() {
+                progress.classList.remove('show');
+                showToast('网络错误');
+            };
+
+            xhr.send(formData);
+        }
+
+        function loadFiles() {
+            fetch('/api/files?page=' + currentPage + '&size=' + pageSize, {
+                headers: {'Authorization': 'Bearer ' + token}
+            })
+            .then(function(r) {
+                if (r.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/admin/login';
+                    return;
+                }
+                return r.json();
+            })
+            .then(function(data) {
+                if (!data) return;
+                renderTable(data);
+                renderPagination(data);
+            });
+        }
+
+        function renderTable(data) {
+            var el = document.getElementById('fileTable');
+            if (!data.files || data.files.length === 0) {
+                el.innerHTML = '<div class="empty">暂无分享文件</div>';
+                return;
+            }
+            var html = '<table><thead><tr>' +
+                '<th>文件名</th><th>大小</th><th>随机码</th><th>密码</th>' +
+                '<th>链接</th><th>下载次数</th><th>创建时间</th><th>操作</th>' +
+                '</tr></thead><tbody>';
+            data.files.forEach(function(f) {
+                var time = new Date(f.created_at).toLocaleString('zh-CN');
+                html += '<tr>' +
+                    '<td class="name" title="' + escapeHtml(f.original_name) + '">' + escapeHtml(f.original_name) + '</td>' +
+                    '<td>' + f.file_size_str + '</td>' +
+                    '<td><span class="pwd-cell">' + f.code + '</span></td>' +
+                    '<td><span class="pwd-cell">' + f.password + '</span></td>' +
+                    '<td>' +
+                    '<span class="copy-link" onclick="copyText(\'' + f.access_url + '\')">访问链接</span> · ' +
+                    '<span class="copy-link" onclick="copyText(\'' + f.download_url + '\')">下载链接</span>' +
+                    '</td>' +
+                    '<td>' + f.download_count + '</td>' +
+                    '<td>' + time + '</td>' +
+                    '<td><button class="reup-btn" onclick="reuploadFile(' + f.id + ')">重新上传</button>' +
+                    '<button class="del-btn" onclick="deleteFile(' + f.id + ')">删除</button></td>' +
+                    '</tr>';
+            });
+            html += '</tbody></table>';
+            el.innerHTML = html;
+        }
+
+        function renderPagination(data) {
+            var el = document.getElementById('pagination');
+            var totalPages = Math.ceil(data.total / data.size);
+            if (totalPages <= 1) { el.innerHTML = ''; return; }
+            el.innerHTML =
+                '<button onclick="goPage(' + (currentPage - 1) + ')" ' + (currentPage <= 1 ? 'disabled' : '') + '>&laquo; 上一页</button>' +
+                '<span class="info">' + currentPage + ' / ' + totalPages + ' (共' + data.total + '条)</span>' +
+                '<button onclick="goPage(' + (currentPage + 1) + ')" ' + (currentPage >= totalPages ? 'disabled' : '') + '>下一页 &raquo;</button>';
+        }
+
+        function goPage(p) {
+            currentPage = p;
+            loadFiles();
+        }
+
+        function reuploadFile(id) {
+            var input = document.createElement('input');
+            input.type = 'file';
+            input.onchange = function() {
+                if (!input.files[0]) return;
+                var formData = new FormData();
+                formData.append('file', input.files[0]);
+
+                var xhr = new XMLHttpRequest();
+                xhr.open('PUT', '/api/files/' + id);
+                xhr.setRequestHeader('Authorization', 'Bearer ' + token);
+                xhr.onload = function() {
+                    if (xhr.status === 200) {
+                        showToast('文件已替换');
+                        loadFiles();
+                    } else if (xhr.status === 401) {
+                        localStorage.removeItem('token');
+                        window.location.href = '/admin/login';
+                    } else {
+                        var err = JSON.parse(xhr.responseText);
+                        showToast(err.error || '替换失败');
+                    }
+                };
+                xhr.onerror = function() { showToast('网络错误'); };
+                xhr.send(formData);
+            };
+            input.click();
+        }
+
+        function deleteFile(id) {
+            if (!confirm('确认删除此文件？')) return;
+            fetch('/api/files/' + id, {
+                method: 'DELETE',
+                headers: {'Authorization': 'Bearer ' + token}
+            }).then(function(r) {
+                if (r.ok) {
+                    showToast('已删除');
+                    loadFiles();
+                } else {
+                    showToast('删除失败');
+                }
+            });
+        }
+
+        function copyText(text) {
+            navigator.clipboard.writeText(text).then(function() {
+                showToast('已复制到剪贴板');
+            }).catch(function() {
+                var ta = document.createElement('textarea');
+                ta.value = text;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('已复制到剪贴板');
+            });
+        }
+
+        function showToast(msg) {
+            var el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            setTimeout(function() { el.classList.remove('show'); }, 2000);
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            document.cookie = 'token=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT';
+            window.location.href = '/admin/login';
+        }
+
+        function escapeHtml(str) {
+            var div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        loadFiles();
+    </script>
+</body>
+</html>

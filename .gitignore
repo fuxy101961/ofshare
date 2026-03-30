@@ -1,0 +1,15 @@
+# Binary
+ofshare
+
+# Database
+*.db
+
+# Uploads
+uploads/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
